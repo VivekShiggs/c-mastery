@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C-Mastery — Hack the Machine</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS — CYBERPUNK TERMINAL
+═══════════════════════════════════════════ */
+:root {
+  --bg:        #050810;
+  --bg2:       #0a0f1e;
+  --bg3:       #0d1525;
+  --panel:     #070d1a;
+  --border:    #0d1f2d;
+  --border2:   #132333;
+  --cyan:      #00fff5;
+  --cyan2:     #00b8b0;
+  --green:     #00ff41;
+  --green2:    #00b82e;
+  --orange:    #ff6b00;
+  --red:       #ff0040;
+  --red2:      #cc0033;
+  --yellow:    #ffe600;
+  --purple:    #a855f7;
+  --text:      #c8d6e5;
+  --text2:     #7a9bb5;
+  --dim:       #3d5a6e;
+  --glow-c:    0 0 20px rgba(0,255,245,0.4), 0 0 60px rgba(0,255,245,0.1);
+  --glow-g:    0 0 20px rgba(0,255,65,0.4);
+  --glow-r:    0 0 20px rgba(255,0,64,0.4);
+  --glow-o:    0 0 20px rgba(255,107,0,0.4);
+}
+
+/* ═══ RESET & BASE ═══ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* SCANLINE OVERLAY */
+body::after {
+  content: '';
+  position: fixed; top:0;left:0;right:0;bottom:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.07) 3px, rgba(0,0,0,0.07) 4px);
+  pointer-events: none; z-index: 9997;
+}
+
+/* HEX GRID BACKGROUND */
+.hex-bg {
+  position: fixed; top:0;left:0;right:0;bottom:0;
+  background-image:
+    radial-gradient(circle at 20% 50%, rgba(0,255,245,0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(0,255,65,0.02) 0%, transparent 40%),
+    radial-gradient(circle at 60% 80%, rgba(168,85,247,0.02) 0%, transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52'%3E%3Cpolygon points='30,2 58,17 58,35 30,50 2,35 2,17' fill='none' stroke='rgba(13,31,45,0.8)' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 60px 52px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ═══ SCREENS ═══ */
+.screen { display:none; position:relative; z-index:1; }
+.screen.active { display:block; }
+
+/* ════════════════════════════════════════
+   NAVBAR
+════════════════════════════════════════ */
+.navbar {
+  position: fixed; top:0; left:0; right:0;
+  height: 56px;
+  background: rgba(5,8,16,0.92);
+  border-bottom: 1px solid var(--border2);
+  backdrop-filter: blur(12px);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  z-index: 100;
+}
+.nav-logo {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 22px; font-weight: 700;
+  color: var(--cyan);
+  text-shadow: var(--glow-c);
+  letter-spacing: 3px;
+  cursor: pointer;
+}
+.nav-logo span { color: var(--green); }
+.nav-links { display:flex; gap:8px; }
+.nav-btn {
+  background: none; border: 1px solid var(--border2);
+  color: var(--text2); font-family:'JetBrains Mono', monospace; font-size:11px;
+  padding: 6px 14px; border-radius:3px; cursor:pointer;
+  transition: all 0.2s; letter-spacing:1px; text-transform:uppercase;
+}
+.nav-btn:hover, .nav-btn.active { border-color:var(--cyan); color:var(--cyan); box-shadow: var(--glow-c); }
+.nav-xp {
+  display:flex; align-items:center; gap:12px; font-size:12px;
+}
+.xp-pill {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius:3px; padding:4px 12px;
+  color: var(--yellow); font-size:11px; font-weight:700;
+}
+.level-pill {
+  background: linear-gradient(135deg, rgba(0,255,245,0.1), rgba(0,255,65,0.1));
+  border: 1px solid var(--cyan); border-radius:3px; padding:4px 12px;
+  color: var(--cyan); font-size:11px; font-weight:700;
+}
+
+/* ════════════════════════════════════════
+   LANDING PAGE
+════════════════════════════════════════ */
+#landing {
+  min-height: 100vh;
+  display: flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: 80px 24px 40px;
+  text-align: center;
+}
+
+.glitch-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 700;
+  color: var(--cyan);
+  text-shadow: var(--glow-c);
+  letter-spacing: 8px;
+  position: relative;
+  animation: glitch 4s infinite;
+  line-height: 1;
+}
+.glitch-title::before, .glitch-title::after {
+  content: attr(data-text);
+  position: absolute; top:0; left:0; width:100%; height:100%;
+}
+.glitch-title::before {
+  color: var(--red); text-shadow: none;
+  animation: glitch-top 4s infinite; clip-path: polygon(0 0, 100% 0, 100% 33%, 0 33%);
+  transform: translateX(-2px);
+}
+.glitch-title::after {
+  color: var(--cyan2); text-shadow: none;
+  animation: glitch-bot 4s infinite; clip-path: polygon(0 66%, 100% 66%, 100% 100%, 0 100%);
+  transform: translateX(2px);
+}
+@keyframes glitch {
+  0%,90%,100% { transform: none; }
+  91% { transform: skewX(0.5deg); }
+  92% { transform: skewX(-0.5deg) translateX(2px); }
+  93% { transform: none; }
+}
+@keyframes glitch-top {
+  0%,89%,100% { opacity:0; }
+  90%,93% { opacity:1; transform: translateX(-4px); }
+  91%,92% { transform: translateX(4px); }
+}
+@keyframes glitch-bot {
+  0%,89%,100% { opacity:0; }
+  90%,93% { opacity:1; transform: translateX(4px); }
+  91%,92% { transform: translateX(-4px); }
+}
+
+.tagline {
+  font-size: clamp(13px, 2vw, 16px);
+  color: var(--text2);
+  margin-top: 16px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+.tagline span { color: var(--green); }
+
+/* TERMINAL WINDOW ON LANDING */
+.terminal-window {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 700px;
+  margin: 40px auto;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0,255,245,0.05), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.terminal-bar {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display:flex; align-items:center; gap:8px;
+}
+.t-dot { width:10px;height:10px;border-radius:50%; }
+.t-dot.r{background:#ff5f57;} .t-dot.y{background:#febc2e;} .t-dot.g{background:#28c840;}
+.terminal-title { margin-left:8px; color:var(--dim); font-size:11px; letter-spacing:2px; }
+.terminal-body {
+  padding: 20px 24px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--green);
+  min-height: 200px;
+  text-align: left;
+}
+.t-prompt { color: var(--cyan); }
+.t-comment { color: var(--dim); }
+.t-warning { color: var(--orange); }
+.t-error { color: var(--red); }
+.t-output { color: var(--text2); }
+.t-cursor {
+  display:inline-block; width:8px; height:14px;
+  background:var(--green); vertical-align:middle;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* STATS ROW */
+.stats-row {
+  display:flex; gap:20px; margin:32px 0; flex-wrap:wrap; justify-content:center;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius:6px;
+  padding: 20px 28px;
+  text-align:center;
+  min-width:120px;
+  transition:all 0.2s;
+}
+.stat-card:hover { border-color:var(--cyan); box-shadow: var(--glow-c); }
+.stat-num { font-family:'Rajdhani',sans-serif; font-size:36px; font-weight:700; }
+.stat-num.c{color:var(--cyan);} .stat-num.g{color:var(--green);} .stat-num.o{color:var(--orange);}
+.stat-label { color:var(--dim); font-size:10px; letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+
+/* CTA BUTTON */
+.cta-btn {
+  background: linear-gradient(135deg, rgba(0,255,245,0.15), rgba(0,255,65,0.1));
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-family: 'Rajdhani',sans-serif;
+  font-size: 18px; font-weight:700;
+  letter-spacing: 4px; text-transform:uppercase;
+  padding: 16px 48px;
+  border-radius:4px; cursor:pointer;
+  transition:all 0.3s;
+  box-shadow: var(--glow-c), inset 0 0 30px rgba(0,255,245,0.05);
+  position: relative; overflow:hidden;
+}
+.cta-btn::before {
+  content:'';
+  position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg, transparent, rgba(0,255,245,0.1), transparent);
+  transition: left 0.4s;
+}
+.cta-btn:hover::before { left:100%; }
+.cta-btn:hover { box-shadow: 0 0 40px rgba(0,255,245,0.5), inset 0 0 40px rgba(0,255,245,0.1); transform:translateY(-2px); }
+
+/* FEATURE GRID */
+.feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; max-width:800px; margin:40px auto; }
+.feature-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:6px; padding:20px;
+  transition:all 0.2s; text-align:left;
+}
+.feature-card:hover { border-color:var(--cyan2); background:var(--bg3); }
+.feat-icon { font-size:28px; margin-bottom:10px; }
+.feat-title { font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:700; color:var(--cyan); letter-spacing:1px; margin-bottom:6px; }
+.feat-desc { font-size:11px; color:var(--text2); line-height:1.6; }
+
+/* ════════════════════════════════════════
+   GAME MAP
+════════════════════════════════════════ */
+#mapScreen { padding: 80px 24px 40px; }
+.map-header {
+  text-align:center; margin-bottom:48px;
+}
+.map-title {
+  font-family:'Rajdhani',sans-serif; font-size:40px; font-weight:700;
+  color:var(--text); letter-spacing:4px; text-transform:uppercase;
+}
+.map-title span { color:var(--cyan); }
+.map-subtitle { color:var(--dim); font-size:12px; letter-spacing:3px; margin-top:8px; }
+
+/* ZONE BANNERS */
+.zone-banner {
+  display:flex; align-items:center; gap:16px;
+  margin: 40px 0 20px;
+  padding: 12px 20px;
+  border-radius:4px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px; font-weight:700; letter-spacing:3px; text-transform:uppercase;
+}
+.zone-banner.beginner { background:rgba(0,255,65,0.06); border-left:3px solid var(--green); color:var(--green); }
+.zone-banner.intermediate { background:rgba(255,230,0,0.06); border-left:3px solid var(--yellow); color:var(--yellow); }
+.zone-banner.expert { background:rgba(255,0,64,0.06); border-left:3px solid var(--red); color:var(--red); }
+
+/* LEVEL CARDS GRID */
+.levels-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:16px; }
+.level-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius:8px;
+  padding: 20px;
+  cursor:pointer;
+  transition:all 0.25s;
+  position:relative; overflow:hidden;
+}
+.level-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+}
+.level-card.beginner::before { background:linear-gradient(90deg, var(--green), transparent); }
+.level-card.intermediate::before { background:linear-gradient(90deg, var(--yellow), transparent); }
+.level-card.expert::before { background:linear-gradient(90deg, var(--red), transparent); }
+.level-card:hover { transform:translateY(-4px); }
+.level-card.beginner:hover { border-color:var(--green); box-shadow:var(--glow-g); }
+.level-card.intermediate:hover { border-color:var(--yellow); box-shadow:0 0 20px rgba(255,230,0,0.3); }
+.level-card.expert:hover { border-color:var(--red); box-shadow:var(--glow-r); }
+.level-card.locked { opacity:0.4; cursor:not-allowed; filter:grayscale(0.5); }
+.level-card.locked:hover { transform:none; box-shadow:none; }
+.level-card.completed::after {
+  content:'✓'; position:absolute; top:12px;right:12px;
+  color:var(--green); font-size:16px;
+}
+
+.lc-num {
+  font-size:10px; letter-spacing:2px; color:var(--dim);
+  text-transform:uppercase; margin-bottom:8px;
+}
+.lc-icon { font-size:32px; margin-bottom:10px; }
+.lc-name {
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px; font-weight:700; color:var(--text); letter-spacing:1px;
+  margin-bottom:6px;
+}
+.lc-concept { font-size:11px; color:var(--text2); margin-bottom:12px; }
+.lc-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.tag {
+  font-size:10px; padding:2px 8px; border-radius:2px;
+  letter-spacing:1px;
+}
+.tag.green { background:rgba(0,255,65,0.1); border:1px solid rgba(0,255,65,0.3); color:var(--green); }
+.tag.yellow { background:rgba(255,230,0,0.1); border:1px solid rgba(255,230,0,0.3); color:var(--yellow); }
+.tag.red { background:rgba(255,0,64,0.1); border:1px solid rgba(255,0,64,0.3); color:var(--red); }
+.tag.cyan { background:rgba(0,255,245,0.1); border:1px solid rgba(0,255,245,0.3); color:var(--cyan); }
+
+/* ════════════════════════════════════════
+   LEVEL SCREEN — HUD
+════════════════════════════════════════ */
+#levelScreen { padding: 56px 0 0; }
+.level-hud {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 12px 24px;
+  background: rgba(7,13,26,0.95);
+  border-bottom: 1px solid var(--border2);
+  flex-wrap:wrap; gap:12px;
+}
+.hud-section { display:flex; align-items:center; gap:16px; }
+.hud-title {
+  font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700;
+  color:var(--cyan); letter-spacing:2px;
+}
+.hud-sub { font-size:11px; color:var(--dim); letter-spacing:2px; }
+
+.life-bar { display:flex; gap:4px; }
+.life { color:var(--red); font-size:14px; }
+.life.empty { opacity:0.2; }
+
+.progress-bar {
+  width:200px; height:6px;
+  background:var(--border); border-radius:3px; overflow:hidden;
+}
+.progress-fill {
+  height:100%;
+  background:linear-gradient(90deg, var(--green), var(--cyan));
+  border-radius:3px;
+  transition: width 0.5s ease;
+}
+
+/* ════════════════════════════════════════
+   LEVEL 1: POINTER MAZE
+════════════════════════════════════════ */
+.pointer-maze {
+  padding:24px;
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:24px;
+  min-height: calc(100vh - 120px);
+}
+
+.pm-panel {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:8px;
+  padding:20px; position:relative;
+}
+.pm-title {
+  font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700;
+  color:var(--text2); letter-spacing:2px; text-transform:uppercase;
+  margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:8px;
+}
+
+/* VARIABLE NODES */
+.var-node {
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--panel); border:1px solid var(--border2); border-radius:6px;
+  padding:12px 16px; margin-bottom:12px; cursor:pointer;
+  transition:all 0.2s; position:relative; user-select:none;
+}
+.var-node:hover { border-color:var(--cyan); box-shadow:0 0 10px rgba(0,255,245,0.2); }
+.var-node.selected { border-color:var(--cyan); background:rgba(0,255,245,0.05); box-shadow:var(--glow-c); }
+.var-node.connected { border-color:var(--green); background:rgba(0,255,65,0.05); }
+
+.vn-type { color:var(--purple); font-size:12px; margin-right:6px; }
+.vn-name { color:var(--cyan); font-size:14px; font-weight:700; }
+.vn-val { color:var(--orange); font-size:12px; }
+.vn-addr { font-size:10px; color:var(--dim); }
+.vn-connector {
+  width:14px;height:14px;
+  border:2px solid var(--dim); border-radius:50%;
+  transition:all 0.2s; flex-shrink:0;
+}
+.var-node.selected .vn-connector { background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+.var-node.connected .vn-connector { background:var(--green); border-color:var(--green); }
+
+/* MEMORY SLOTS */
+.mem-slot {
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--panel); border:1px solid var(--border); border-radius:6px;
+  padding:12px 16px; margin-bottom:8px; cursor:pointer;
+  transition:all 0.2s; font-size:12px;
+  font-family:'JetBrains Mono',monospace;
+}
+.mem-slot:hover { border-color:var(--cyan2); }
+.mem-slot.filled { border-color:var(--green); background:rgba(0,255,65,0.05); }
+.mem-slot.null-trap { border-color:var(--red); background:rgba(255,0,64,0.05); }
+.mem-slot.highlighted { border-color:var(--cyan); box-shadow:0 0 12px rgba(0,255,245,0.3); animation:pulse-border 1s infinite; }
+@keyframes pulse-border { 0%,100%{box-shadow:0 0 12px rgba(0,255,245,0.3)} 50%{box-shadow:0 0 24px rgba(0,255,245,0.6)} }
+
+.ms-addr { color:var(--yellow); font-size:11px; }
+.ms-val { color:var(--text2); font-size:11px; }
+.ms-connector { width:14px;height:14px; border:2px solid var(--border2); border-radius:50%; }
+.mem-slot.filled .ms-connector { background:var(--green); border-color:var(--green); }
+
+/* CONNECTION LINE SVG */
+#connectionSvg {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  pointer-events:none; z-index:50;
+}
+.conn-line { stroke:var(--cyan); stroke-width:2; fill:none; stroke-dasharray:6 3; animation:dash 20s linear infinite; }
+.conn-line.established { stroke:var(--green); stroke-dasharray:none; }
+@keyframes dash { from{stroke-dashoffset:100} to{stroke-dashoffset:0} }
+
+/* SEGFAULT OVERLAY */
+.segfault-overlay {
+  position:fixed; top:0;left:0;right:0;bottom:0;
+  background:rgba(255,0,64,0.15);
+  z-index:200; display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.1s;
+}
+.segfault-overlay.show {
+  opacity:1; pointer-events:all;
+  animation:segfault 0.4s ease;
+}
+@keyframes segfault {
+  0%{background:rgba(255,0,64,0.6);transform:translateX(-8px)}
+  25%{transform:translateX(8px)}
+  50%{transform:translateX(-4px)}
+  75%{transform:translateX(4px)}
+  100%{background:rgba(255,0,64,0.15);transform:none}
+}
+.segfault-box {
+  background:var(--bg); border:2px solid var(--red);
+  border-radius:8px; padding:32px 40px; text-align:center;
+  box-shadow:0 0 60px rgba(255,0,64,0.5);
+}
+.sf-title { font-family:'Rajdhani',sans-serif; font-size:40px; font-weight:700; color:var(--red); text-shadow:var(--glow-r); letter-spacing:4px; }
+.sf-code { font-size:14px; color:var(--text2); margin-top:8px; }
+.sf-addr { color:var(--orange); font-family:'JetBrains Mono',monospace; }
+
+/* ════════════════════════════════════════
+   LEVEL 2: MEMORY LEAK ESCAPE
+════════════════════════════════════════ */
+.leak-escape {
+  padding:24px;
+  display:grid;
+  grid-template-rows: auto 1fr;
+  gap:16px;
+  min-height: calc(100vh - 120px);
+}
+.ram-bar-wrap {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:6px; padding:16px;
+  display:flex; align-items:center; gap:16px;
+}
+.ram-label { font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700; color:var(--red); letter-spacing:2px; min-width:80px; }
+.ram-track { flex:1; height:20px; background:var(--border); border-radius:3px; overflow:hidden; border:1px solid var(--border2); }
+.ram-fill {
+  height:100%; width:0%;
+  background:linear-gradient(90deg, var(--green), var(--yellow) 50%, var(--red));
+  border-radius:3px;
+  transition: width 0.3s ease;
+  position:relative;
+}
+.ram-fill::after {
+  content:'';
+  position:absolute; top:0;right:0;bottom:0;width:30px;
+  background:rgba(255,255,255,0.15);
+  animation:shimmer 1s linear infinite;
+}
+@keyframes shimmer{from{opacity:1}to{opacity:0.3}}
+.ram-pct { font-size:14px; font-weight:700; min-width:50px; text-align:right; }
+
+/* FALLING BLOCKS ARENA */
+.arena {
+  background:var(--panel); border:1px solid var(--border2); border-radius:8px;
+  position:relative; overflow:hidden;
+  min-height:500px;
+}
+.arena-grid {
+  position:absolute; top:0;left:0;right:0;bottom:0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:40px 40px; opacity:0.3;
+}
+
+/* CODE BLOCKS (falling) */
+.code-block-fall {
+  position:absolute; top:-80px;
+  background:var(--bg2); border:1px solid var(--border2);
+  border-radius:6px; padding:10px 14px;
+  font-size:12px; cursor:pointer;
+  transition:border-color 0.15s, box-shadow 0.15s;
+  user-select:none; min-width:180px;
+  animation: fall linear;
+}
+.code-block-fall:hover { transform:scale(1.05); }
+.code-block-fall.malloc-free { border-color:var(--green); color:var(--green); }
+.code-block-fall.malloc-only { border-color:var(--orange); color:var(--orange); animation-name: fall, danger-pulse; animation-duration:inherit, 0.8s; animation-iteration-count:1, infinite; }
+.code-block-fall.safe { border-color:var(--border2); color:var(--text2); }
+.code-block-fall.patched { 
+  border-color:var(--cyan)!important; 
+  background:rgba(0,255,245,0.1)!important;
+  animation-play-state:paused!important;
+}
+@keyframes fall { from{top:-80px} to{top:110%} }
+@keyframes danger-pulse { 0%,100%{border-color:var(--orange)} 50%{border-color:var(--red); box-shadow:var(--glow-r)} }
+
+.block-tag {
+  font-size:10px; letter-spacing:1px; font-family:'Rajdhani',sans-serif; font-weight:700;
+  padding:2px 6px; border-radius:2px; display:inline-block; margin-bottom:4px;
+}
+.tag-leak { background:rgba(255,0,64,0.2); color:var(--red); border:1px solid var(--red2); }
+.tag-safe { background:rgba(0,255,65,0.1); color:var(--green); }
+.tag-ok { background:rgba(100,100,100,0.2); color:var(--dim); }
+
+/* SCORE PANEL */
+.score-panel {
+  position:absolute; top:12px; right:12px;
+  background:rgba(7,13,26,0.9); border:1px solid var(--border2);
+  border-radius:6px; padding:12px 16px; text-align:center; min-width:100px;
+}
+.score-num { font-family:'Rajdhani',sans-serif; font-size:32px; font-weight:700; color:var(--yellow); }
+.score-label { font-size:10px; color:var(--dim); letter-spacing:2px; }
+
+/* INSTRUCTION BOX */
+.instr-box {
+  background:rgba(0,255,245,0.05); border:1px solid rgba(0,255,245,0.2);
+  border-radius:6px; padding:12px 16px; font-size:12px; color:var(--cyan2); margin-bottom:16px;
+  line-height:1.7;
+}
+.instr-box b { color:var(--cyan); }
+.instr-box .kbd {
+  background:var(--bg3); border:1px solid var(--border2); border-radius:3px;
+  padding:1px 6px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text);
+}
+
+/* ════════════════════════════════════════
+   LEVEL 5 (EXPERT): CODE TERMINAL
+════════════════════════════════════════ */
+.code-terminal {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0;
+  height: calc(100vh - 120px);
+}
+.editor-pane, .terminal-pane {
+  display:flex; flex-direction:column;
+}
+.pane-header {
+  background:var(--bg3); border-bottom:1px solid var(--border2);
+  padding:10px 16px; display:flex; align-items:center; justify-content:space-between;
+  border-right:1px solid var(--border2);
+}
+.pane-title { font-size:12px; color:var(--dim); letter-spacing:2px; text-transform:uppercase; }
+.pane-badge { font-size:10px; padding:2px 8px; background:rgba(0,255,65,0.1); border:1px solid var(--green); color:var(--green); border-radius:2px; }
+
+.code-area {
+  flex:1; background:var(--panel);
+  border-right:1px solid var(--border2);
+  padding:0; overflow:hidden; position:relative;
+}
+.line-numbers {
+  position:absolute; left:0;top:0;bottom:0;
+  width:48px; background:var(--bg3); border-right:1px solid var(--border);
+  padding:16px 8px; text-align:right; color:var(--dim); font-size:12px; line-height:1.8;
+  user-select:none; pointer-events:none;
+}
+.editor-textarea {
+  position:absolute; left:48px; top:0; right:0; bottom:0;
+  background:transparent; border:none; outline:none; resize:none;
+  color:var(--green); font-family:'JetBrains Mono',monospace; font-size:13px;
+  line-height:1.8; padding:16px 16px;
+  caret-color:var(--cyan);
+}
+.syntax-overlay {
+  position:absolute; left:48px; top:0; right:0; bottom:0;
+  pointer-events:none; padding:16px 16px;
+  font-family:'JetBrains Mono',monospace; font-size:13px; line-height:1.8;
+  white-space:pre; overflow:hidden;
+}
+
+.terminal-out {
+  flex:1; background:#000508;
+  border-right:1px solid var(--border2);
+  padding:16px;
+  font-size:12px; line-height:1.8; color:var(--green);
+  overflow-y:auto; font-family:'JetBrains Mono',monospace;
+}
+.t-line-cmd { color:var(--cyan); }
+.t-line-out { color:var(--green2); }
+.t-line-err { color:var(--red); }
+.t-line-info { color:var(--text2); }
+
+.run-btn {
+  background:linear-gradient(135deg, rgba(0,255,65,0.2), rgba(0,255,245,0.1));
+  border:1px solid var(--green); color:var(--green);
+  font-family:'Rajdhani',sans-serif; font-size:14px; font-weight:700;
+  letter-spacing:2px; padding:8px 20px; border-radius:3px; cursor:pointer;
+  transition:all 0.2s; text-transform:uppercase;
+}
+.run-btn:hover { box-shadow:var(--glow-g); background:rgba(0,255,65,0.2); }
+.clear-btn {
+  background:none; border:1px solid var(--border2);
+  color:var(--dim); font-family:'JetBrains Mono',monospace; font-size:11px;
+  padding:6px 14px; border-radius:3px; cursor:pointer; transition:all 0.2s;
+}
+.clear-btn:hover { border-color:var(--dim); color:var(--text2); }
+
+/* CHALLENGE PANEL */
+.challenge-panel {
+  background:var(--bg2); border-right:1px solid var(--border2);
+  padding:16px; font-size:12px; color:var(--text2); line-height:1.7; overflow-y:auto;
+  max-height:140px; border-bottom:1px solid var(--border);
+}
+.challenge-title {
+  font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700;
+  color:var(--yellow); margin-bottom:8px; letter-spacing:1px;
+}
+.test-cases { margin-top:10px; }
+.test-case {
+  display:flex; gap:12px; font-size:11px;
+  padding:4px 8px; margin:3px 0; border-radius:3px;
+  background:var(--panel);
+}
+.tc-label { color:var(--dim); min-width:60px; }
+.tc-val { color:var(--text); }
+.tc-pass { color:var(--green); margin-left:auto; }
+.tc-fail { color:var(--red); margin-left:auto; }
+
+/* ════════════════════════════════════════
+   LEVEL 3: STACK vs HEAP
+════════════════════════════════════════ */
+.stack-heap-game {
+  padding:24px;
+  display:grid; grid-template-columns:1fr 200px 1fr; gap:20px;
+  min-height:calc(100vh - 120px);
+}
+.memory-zone {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:8px;
+  padding:16px; display:flex; flex-direction:column;
+}
+.zone-title {
+  font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700;
+  letter-spacing:2px; text-align:center; padding-bottom:12px;
+  margin-bottom:12px; border-bottom:1px solid var(--border);
+}
+.stack-zone .zone-title { color:var(--cyan); }
+.heap-zone .zone-title { color:var(--orange); }
+
+.drop-zone {
+  flex:1; border:2px dashed var(--border2); border-radius:6px;
+  padding:12px; min-height:300px;
+  transition:all 0.2s; display:flex; flex-direction:column; gap:8px;
+}
+.drop-zone.drag-over { border-color:var(--cyan); background:rgba(0,255,245,0.03); }
+.drop-zone.correct { border-color:var(--green); }
+
+.var-chip {
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:4px; padding:8px 12px;
+  font-size:12px; cursor:grab; transition:all 0.2s;
+  display:flex; justify-content:space-between; align-items:center;
+  user-select:none;
+}
+.var-chip:hover { border-color:var(--cyan); transform:scale(1.02); }
+.var-chip:active { cursor:grabbing; opacity:0.7; }
+.var-chip.correct-place { border-color:var(--green); background:rgba(0,255,65,0.05); }
+.var-chip.wrong-place { border-color:var(--red); background:rgba(255,0,64,0.05); animation:shake 0.3s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+.chip-code { color:var(--green); }
+.chip-type { color:var(--purple); font-size:10px; }
+
+.source-pool {
+  display:flex; flex-direction:column; gap:8px;
+  justify-content:flex-start; padding-top:8px;
+}
+.pool-label {
+  font-family:'Rajdhani',sans-serif; font-size:13px; font-weight:700;
+  color:var(--dim); letter-spacing:2px; text-align:center; text-transform:uppercase;
+  margin-bottom:4px;
+}
+
+/* ════════════════════════════════════════
+   WIN / COMPLETE OVERLAY
+════════════════════════════════════════ */
+.complete-overlay {
+  position:fixed; top:0;left:0;right:0;bottom:0;
+  background:rgba(5,8,16,0.92); z-index:300;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.3s;
+}
+.complete-overlay.show { opacity:1; pointer-events:all; }
+.complete-box {
+  background:var(--bg2); border:2px solid var(--cyan);
+  border-radius:12px; padding:48px 56px; text-align:center;
+  box-shadow:var(--glow-c), 0 0 100px rgba(0,255,245,0.05);
+  max-width:480px;
+  transform:scale(0.8); transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.complete-overlay.show .complete-box { transform:scale(1); }
+.complete-icon { font-size:64px; margin-bottom:16px; animation:float 2s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.complete-title { font-family:'Rajdhani',sans-serif; font-size:40px; font-weight:700; color:var(--cyan); text-shadow:var(--glow-c); letter-spacing:4px; }
+.complete-sub { color:var(--text2); font-size:13px; margin:12px 0 28px; line-height:1.7; }
+.xp-gained { font-family:'Rajdhani',sans-serif; font-size:24px; color:var(--yellow); font-weight:700; margin-bottom:20px; }
+.btn-row { display:flex; gap:12px; justify-content:center; }
+
+.btn-cyber {
+  font-family:'Rajdhani',sans-serif; font-size:14px; font-weight:700;
+  letter-spacing:2px; text-transform:uppercase;
+  padding:12px 28px; border-radius:4px; cursor:pointer; transition:all 0.2s; border:none;
+}
+.btn-cyber.primary { background:linear-gradient(135deg, rgba(0,255,245,0.2), rgba(0,255,65,0.1)); border:1px solid var(--cyan); color:var(--cyan); }
+.btn-cyber.primary:hover { box-shadow:var(--glow-c); }
+.btn-cyber.secondary { background:none; border:1px solid var(--border2); color:var(--text2); }
+.btn-cyber.secondary:hover { border-color:var(--text2); color:var(--text); }
+
+/* ════════════════════════════════════════
+   PARTICLES
+════════════════════════════════════════ */
+.particles { position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:0; }
+.particle {
+  position:absolute; width:2px; height:2px;
+  background:var(--cyan); border-radius:50%;
+  animation:particle-float linear infinite;
+  opacity:0;
+}
+@keyframes particle-float {
+  0% { opacity:0; transform:translateY(100vh) scale(0); }
+  10% { opacity:0.6; }
+  90% { opacity:0.3; }
+  100% { opacity:0; transform:translateY(-100px) scale(1); }
+}
+
+/* ════════════════════════════════════════
+   MISC UI
+════════════════════════════════════════ */
+.notification {
+  position:fixed; top:70px; right:20px;
+  background:var(--bg2); border:1px solid var(--cyan);
+  border-radius:6px; padding:12px 20px;
+  font-size:13px; color:var(--cyan);
+  box-shadow:var(--glow-c); z-index:500;
+  transform:translateX(200px); opacity:0; transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.notification.show { transform:none; opacity:1; }
+
+.tooltip {
+  position:fixed; background:var(--bg3); border:1px solid var(--border2);
+  border-radius:4px; padding:6px 12px; font-size:11px; color:var(--text2);
+  pointer-events:none; z-index:600; opacity:0; transition:opacity 0.2s;
+  white-space:nowrap;
+}
+.tooltip.show { opacity:1; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--dim); }
+
+/* ════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════ */
+@media(max-width:768px) {
+  .pointer-maze, .code-terminal, .stack-heap-game { grid-template-columns:1fr; }
+  .feature-grid { grid-template-columns:1fr; }
+  .glitch-title { font-size:36px; }
+}
+</style>
+</head>
+<body>
+
+<div class="hex-bg"></div>
+<div class="particles" id="particles"></div>
+
+<!-- SVG for pointer connections -->
+<svg id="connectionSvg"><defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#00fff5"/></marker></defs></svg>
+
+<!-- SEGFAULT OVERLAY -->
+<div class="segfault-overlay" id="segfault">
+  <div class="segfault-box">
+    <div class="sf-title">SEGMENTATION FAULT</div>
+    <div class="sf-code">core dumped · signal 11 (SIGSEGV)</div>
+    <div style="margin-top:8px;font-size:12px;color:var(--dim)">Attempted to dereference</div>
+    <div class="sf-addr" style="font-size:14px;margin-top:4px">NULL pointer → 0x00000000</div>
+    <button class="btn-cyber primary" style="margin-top:20px" onclick="hideSegfault()">RESTART PROCESS</button>
+  </div>
+</div>
+
+<!-- COMPLETE OVERLAY -->
+<div class="complete-overlay" id="completeOverlay">
+  <div class="complete-box">
+    <div class="complete-icon" id="completeIcon">⚡</div>
+    <div class="complete-title" id="completeTitle">LEVEL CLEARED</div>
+    <div class="complete-sub" id="completeSub">You've mastered pointer syntax.</div>
+    <div class="xp-gained" id="xpGained">+150 XP</div>
+    <div class="btn-row">
+      <button class="btn-cyber primary" onclick="goToMap()">← GAME MAP</button>
+      <button class="btn-cyber secondary" onclick="nextLevel()">NEXT LEVEL →</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notif"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo" onclick="showScreen('landing')">C<span>-</span>MASTERY</div>
+  <div class="nav-links">
+    <button class="nav-btn" onclick="showScreen('landing')">HOME</button>
+    <button class="nav-btn" onclick="showScreen('mapScreen')">MAP</button>
+    <button class="nav-btn" id="navLevel" style="display:none">LEVEL</button>
+  </div>
+  <div class="nav-xp">
+    <span class="xp-pill">⚡ <span id="navXP">0</span> XP</span>
+    <span class="level-pill">LVL <span id="navLevel2">1</span></span>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════
+     SCREEN: LANDING
+══════════════════════════════════ -->
+<div class="screen active" id="landing">
+  <div style="min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 24px 40px; text-align:center;">
+
+    <div style="font-size:11px;letter-spacing:4px;color:var(--dim);text-transform:uppercase;margin-bottom:20px">
+      <span style="color:var(--green)">●</span> SYSTEM ONLINE · KERNEL v4.2.0-42
+    </div>
+
+    <h1 class="glitch-title" data-text="C-MASTERY">C-MASTERY</h1>
+    <p class="tagline">Master <span>C Programming</span> Through Cyberpunk Challenges</p>
+
+    <!-- TERMINAL DEMO -->
+    <div class="terminal-window" style="margin-top:32px">
+      <div class="terminal-bar">
+        <div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div>
+        <span class="terminal-title">// c-mastery terminal v1.0</span>
+      </div>
+      <div class="terminal-body" id="terminalDemo"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num c">15</div>
+        <div class="stat-label">Levels</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num g">42</div>
+        <div class="stat-label">Concepts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num o">3</div>
+        <div class="stat-label">Game Types</div>
+      </div>
+    </div>
+
+    <button class="cta-btn" onclick="showScreen('mapScreen')">▶ JACK IN</button>
+
+    <!-- FEATURES -->
+    <div class="feature-grid" style="margin-top:48px">
+      <div class="feature-card">
+        <div class="feat-icon">🧠</div>
+        <div class="feat-title">Pointer Maze</div>
+        <div class="feat-desc">Visually connect variables to memory addresses. One wrong move = SEGFAULT.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">⚠️</div>
+        <div class="feat-title">Memory Leak Escape</div>
+        <div class="feat-desc">Catch malloc blocks without free() before your RAM bar hits 100%.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">💻</div>
+        <div class="feat-title">Live C Terminal</div>
+        <div class="feat-desc">Expert levels: write real C code in a split-screen Monaco + xterm.js editor.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: GAME MAP
+══════════════════════════════════ -->
+<div class="screen" id="mapScreen">
+  <div class="map-header" style="padding-top:80px">
+    <div class="map-title">MISSION <span>MAP</span></div>
+    <div class="map-subtitle">// 42 Vienna Curriculum · Pointers · Memory · Logic</div>
+  </div>
+  <div style="padding:0 24px 40px; max-width:1100px; margin:0 auto;">
+
+    <div class="zone-banner beginner">
+      <span>▶</span><span>BEGINNER ZONE</span>
+      <span style="font-size:12px;opacity:0.6;margin-left:auto">Levels 01–05 · Fundamentals</span>
+    </div>
+    <div class="levels-grid">
+      <div class="level-card beginner" onclick="launchLevel(1)">
+        <div class="lc-num">LEVEL 01</div>
+        <div class="lc-icon">🧩</div>
+        <div class="lc-name">The Pointer Maze</div>
+        <div class="lc-concept">& operator · * dereference · NULL traps</div>
+        <div class="lc-tags"><span class="tag green">VISUAL</span><span class="tag cyan">POINTER</span></div>
+      </div>
+      <div class="level-card beginner" onclick="launchLevel(2)">
+        <div class="lc-num">LEVEL 02</div>
+        <div class="lc-icon">🧨</div>
+        <div class="lc-name">Memory Leak Escape</div>
+        <div class="lc-concept">malloc · free · heap management</div>
+        <div class="lc-tags"><span class="tag green">ACTION</span><span class="tag yellow">MEMORY</span></div>
+      </div>
+      <div class="level-card beginner" onclick="launchLevel(3)">
+        <div class="lc-num">LEVEL 03</div>
+        <div class="lc-icon">📦</div>
+        <div class="lc-name">Stack vs Heap Arena</div>
+        <div class="lc-concept">Stack allocation · heap malloc · scope</div>
+        <div class="lc-tags"><span class="tag green">DRAG+DROP</span><span class="tag yellow">MEMORY</span></div>
+      </div>
+      <div class="level-card beginner locked">
+        <div class="lc-num">LEVEL 04</div>
+        <div class="lc-icon">🛡️</div>
+        <div class="lc-name">The Null Guardian</div>
+        <div class="lc-concept">NULL checks · defensive coding</div>
+        <div class="lc-tags"><span class="tag green">DEFENSE</span><span class="tag cyan">POINTER</span></div>
+      </div>
+      <div class="level-card beginner locked">
+        <div class="lc-num">LEVEL 05</div>
+        <div class="lc-icon">🔭</div>
+        <div class="lc-name">Type Tunnel</div>
+        <div class="lc-concept">Data types · casting · sizeof</div>
+        <div class="lc-tags"><span class="tag green">PUZZLE</span></div>
+      </div>
+    </div>
+
+    <div class="zone-banner intermediate">
+      <span>▶</span><span>INTERMEDIATE ZONE</span>
+      <span style="font-size:12px;opacity:0.6;margin-left:auto">Levels 06–10 · Data Structures</span>
+    </div>
+    <div class="levels-grid">
+      <div class="level-card intermediate locked">
+        <div class="lc-num">LEVEL 06</div>
+        <div class="lc-icon">🗡️</div>
+        <div class="lc-name">String Dungeon</div>
+        <div class="lc-concept">char arrays · string.h · strlen/strcpy</div>
+        <div class="lc-tags"><span class="tag yellow">DUNGEON</span></div>
+      </div>
+      <div class="level-card intermediate locked">
+        <div class="lc-num">LEVEL 07</div>
+        <div class="lc-icon">🏰</div>
+        <div class="lc-name">Array Fortress</div>
+        <div class="lc-concept">Arrays · bounds checking · indexing</div>
+        <div class="lc-tags"><span class="tag yellow">DEFENSE</span></div>
+      </div>
+      <div class="level-card intermediate locked">
+        <div class="lc-num">LEVEL 08</div>
+        <div class="lc-icon">🔧</div>
+        <div class="lc-name">Struct Assembler</div>
+        <div class="lc-concept">struct · typedef · member access</div>
+        <div class="lc-tags"><span class="tag yellow">BUILD</span></div>
+      </div>
+      <div class="level-card intermediate locked">
+        <div class="lc-num">LEVEL 09</div>
+        <div class="lc-icon">🌀</div>
+        <div class="lc-name">Recursion Depths</div>
+        <div class="lc-concept">Recursive functions · call stack</div>
+        <div class="lc-tags"><span class="tag yellow">FRACTAL</span></div>
+      </div>
+      <div class="level-card intermediate locked">
+        <div class="lc-num">LEVEL 10</div>
+        <div class="lc-icon">⚡</div>
+        <div class="lc-name">Bitwise Breaker</div>
+        <div class="lc-concept">& | ^ ~ << >> operators</div>
+        <div class="lc-tags"><span class="tag yellow">CIRCUIT</span></div>
+      </div>
+    </div>
+
+    <div class="zone-banner expert">
+      <span>▶</span><span>EXPERT ZONE</span>
+      <span style="font-size:12px;opacity:0.6;margin-left:auto">Levels 11–15 · Live Coding</span>
+    </div>
+    <div class="levels-grid">
+      <div class="level-card expert locked">
+        <div class="lc-num">LEVEL 11</div>
+        <div class="lc-icon">📁</div>
+        <div class="lc-name">File System Hack</div>
+        <div class="lc-concept">fopen · fread · fwrite · fclose</div>
+        <div class="lc-tags"><span class="tag red">TERMINAL</span></div>
+      </div>
+      <div class="level-card expert locked">
+        <div class="lc-num">LEVEL 12</div>
+        <div class="lc-icon">🔗</div>
+        <div class="lc-name">Linked List Lab</div>
+        <div class="lc-concept">Linked lists · node pointers</div>
+        <div class="lc-tags"><span class="tag red">CODE</span></div>
+      </div>
+      <div class="level-card expert locked">
+        <div class="lc-num">LEVEL 13</div>
+        <div class="lc-icon">🌿</div>
+        <div class="lc-name">Process Spawner</div>
+        <div class="lc-concept">fork() · exec() · wait()</div>
+        <div class="lc-tags"><span class="tag red">SIM</span></div>
+      </div>
+      <div class="level-card expert locked">
+        <div class="lc-num">LEVEL 14</div>
+        <div class="lc-icon">⚔️</div>
+        <div class="lc-name">Race Condition</div>
+        <div class="lc-concept">Threads · mutex · deadlock</div>
+        <div class="lc-tags"><span class="tag red">LIVE</span></div>
+      </div>
+      <div class="level-card expert" onclick="launchLevel(5)">
+        <div class="lc-num">LEVEL 15</div>
+        <div class="lc-icon">💀</div>
+        <div class="lc-name">The Final Compile</div>
+        <div class="lc-concept">Full 42 project · live C terminal</div>
+        <div class="lc-tags"><span class="tag red">BOSS</span><span class="tag cyan">IDE</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: LEVEL
+══════════════════════════════════ -->
+<div class="screen" id="levelScreen">
+  <!-- HUD -->
+  <div class="level-hud">
+    <div class="hud-section">
+      <button class="btn-cyber secondary" style="padding:6px 14px;font-size:11px" onclick="goToMap()">← MAP</button>
+      <div>
+        <div class="hud-title" id="hudTitle">THE POINTER MAZE</div>
+        <div class="hud-sub" id="hudSub">LEVEL 01 · BEGINNER</div>
+      </div>
+    </div>
+    <div class="hud-section">
+      <div>
+        <div style="font-size:10px;color:var(--dim);margin-bottom:3px">PROGRESS</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div class="life-bar" id="lifeBar">
+        <span class="life">♥</span><span class="life">♥</span><span class="life">♥</span>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:10px;color:var(--dim)">SCORE</div>
+        <div style="font-size:18px;font-family:'Rajdhani',sans-serif;font-weight:700;color:var(--yellow)" id="hudScore">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL CONTENT (injected by JS) -->
+  <div id="levelContent"></div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════ */
+const GS = {
+  xp: 0, level: 1, score: 0, lives: 3,
+  currentLevel: 0, completedLevels: [],
+};
+
+/* ══════════════════════════════════════
+   SCREEN MANAGER
+══════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+}
+
+/* ══════════════════════════════════════
+   PARTICLES
+══════════════════════════════════════ */
+(function spawnParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `left:${Math.random()*100}%;width:${Math.random()*3+1}px;height:${Math.random()*3+1}px;animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*15}s;opacity:${Math.random()*0.5};background:${Math.random()>0.5?'var(--cyan)':'var(--green)'}`;
+    container.appendChild(p);
+  }
+})();
+
+/* ══════════════════════════════════════
+   TERMINAL TYPEWRITER (LANDING)
+══════════════════════════════════════ */
+const termLines = [
+  {cls:'t-comment', text:'// C-Mastery Terminal — Jack In to Begin'},
+  {cls:'t-prompt',  text:'$ gcc --version'},
+  {cls:'t-output',  text:'gcc (Ubuntu 11.4.0) 11.4.0-1ubuntu1~22.04'},
+  {cls:'t-prompt',  text:'$ cat level01.c'},
+  {cls:'t-output',  text:'#include &lt;stdio.h&gt;'},
+  {cls:'t-output',  text:'int main() {'},
+  {cls:'t-output',  text:'&nbsp;&nbsp;int x = 42;'},
+  {cls:'t-output',  text:'&nbsp;&nbsp;int *ptr = &amp;x;  // ← Your mission'},
+  {cls:'t-output',  text:'&nbsp;&nbsp;printf("%d\\n", *ptr);'},
+  {cls:'t-output',  text:'&nbsp;&nbsp;return 0;'},
+  {cls:'t-output',  text:'}'},
+  {cls:'t-prompt',  text:'$ ./level01'},
+  {cls:'t-output',  text:'42'},
+  {cls:'t-warning', text:'// Mission: Can you master this? →'},
+];
+
+let termIdx = 0;
+function typeTerminal() {
+  const body = document.getElementById('terminalDemo');
+  if (!body) return;
+  if (termIdx < termLines.length) {
+    const l = termLines[termIdx];
+    const div = document.createElement('div');
+    div.innerHTML = `<span class="${l.cls}">${l.text}</span>`;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+    termIdx++;
+    setTimeout(typeTerminal, 100 + Math.random()*120);
+  } else {
+    const cur = document.createElement('div');
+    cur.innerHTML = `<span class="t-prompt">$ </span><span class="t-cursor"></span>`;
+    body.appendChild(cur);
+  }
+}
+setTimeout(typeTerminal, 600);
+
+/* ══════════════════════════════════════
+   NOTIFICATIONS
+══════════════════════════════════════ */
+function notify(msg, color='var(--cyan)') {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.style.borderColor = color;
+  n.style.color = color;
+  n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'), 3000);
+}
+
+function addXP(amount) {
+  GS.xp += amount;
+  GS.score += amount;
+  document.getElementById('navXP').textContent = GS.xp;
+  document.getElementById('navLevel2').textContent = Math.floor(GS.xp/200)+1;
+  document.getElementById('hudScore').textContent = GS.score;
+  notify(`+${amount} XP`, 'var(--yellow)');
+}
+
+/* ══════════════════════════════════════
+   LEVEL LAUNCHER
+══════════════════════════════════════ */
+function launchLevel(id) {
+  GS.currentLevel = id;
+  GS.lives = 3;
+  showScreen('levelScreen');
+  document.getElementById('navLevel').style.display='block';
+  document.getElementById('navLevel').classList.add('active');
+  updateHUD(id);
+  const content = document.getElementById('levelContent');
+  if (id === 1) renderPointerMaze(content);
+  else if (id === 2) renderMemoryLeak(content);
+  else if (id === 3) renderStackHeap(content);
+  else if (id === 5) renderCodeTerminal(content);
+  else { content.innerHTML = `<div style="padding:60px;text-align:center;color:var(--dim)"><div style="font-size:48px;margin-bottom:20px">🔒</div><div style="font-family:'Rajdhani',sans-serif;font-size:24px;letter-spacing:3px">COMING SOON</div><div style="margin-top:12px;font-size:13px">This level is under construction</div></div>`; }
+}
+
+function updateHUD(id) {
+  const names = ['','THE POINTER MAZE','MEMORY LEAK ESCAPE','STACK VS HEAP','NULL GUARDIAN','THE FINAL COMPILE'];
+  const subs = ['','LEVEL 01 · BEGINNER','LEVEL 02 · BEGINNER','LEVEL 03 · BEGINNER','LEVEL 04 · BEGINNER','LEVEL 15 · EXPERT'];
+  document.getElementById('hudTitle').textContent = names[id]||'LEVEL';
+  document.getElementById('hudSub').textContent = subs[id]||'';
+  document.getElementById('progressFill').style.width = '0%';
+  updateLives();
+}
+
+function updateLives() {
+  const lb = document.getElementById('lifeBar');
+  lb.innerHTML = '';
+  for(let i=0;i<3;i++){
+    const s = document.createElement('span');
+    s.className = 'life' + (i>=GS.lives?' empty':'');
+    s.textContent='♥';
+    lb.appendChild(s);
+  }
+}
+
+function goToMap() {
+  showScreen('mapScreen');
+  document.getElementById('navLevel').style.display='none';
+}
+function nextLevel() {
+  closeComplete();
+  const next = GS.currentLevel >= 3 ? 5 : GS.currentLevel + 1;
+  launchLevel(next);
+}
+function closeComplete() {
+  document.getElementById('completeOverlay').classList.remove('show');
+}
+
+function showComplete(icon,title,sub,xp) {
+  document.getElementById('completeIcon').textContent=icon;
+  document.getElementById('completeTitle').textContent=title;
+  document.getElementById('completeSub').textContent=sub;
+  document.getElementById('xpGained').textContent=`+${xp} XP`;
+  document.getElementById('completeOverlay').classList.add('show');
+  addXP(xp);
+  GS.completedLevels.push(GS.currentLevel);
+}
+
+/* ══════════════════════════════════════
+   LEVEL 1: POINTER MAZE
+══════════════════════════════════════ */
+const pmData = {
+  variables:[
+    {type:'int', name:'x', val:'42', addr:'0x7ffd1234'},
+    {type:'char', name:'c', val:"'A'", addr:'0x7ffd1238'},
+    {type:'float', name:'f', val:'3.14', addr:'0x7ffd123c'},
+  ],
+  memSlots:[
+    {addr:'0x7ffd1234', label:'int slot', ptr:'int *', correct:0},
+    {addr:'NULL', label:'NULL — ☠ danger', ptr:null, correct:-1},
+    {addr:'0x7ffd1238', label:'char slot', ptr:'char *', correct:1},
+    {addr:'0x7ffd123c', label:'float slot', ptr:'float *', correct:2},
+    {addr:'NULL', label:'NULL — ☠ danger', ptr:null, correct:-1},
+  ],
+  solved: 0,
+};
+
+let pmSelected = null;
+const pmConnections = [];
+
+function renderPointerMaze(container) {
+  pmData.solved = 0; pmSelected = null; pmConnections.length=0;
+  clearSVGLines();
+  container.innerHTML = `
+    <div class="instr-box" style="margin:16px 24px 0">
+      🎯 <b>Mission:</b> Connect each variable to its correct memory address using a pointer.
+      Click a variable, then click the matching memory slot. <b class="t-error">Avoid NULL slots</b> — they trigger SEGFAULT!
+    </div>
+    <div class="pointer-maze" id="pmGame">
+      <div class="pm-panel" id="pm-left">
+        <div class="pm-title">// VARIABLES</div>
+        ${pmData.variables.map((v,i)=>`
+          <div class="var-node" id="vn${i}" onclick="pmSelectVar(${i})">
+            <div>
+              <span class="vn-type">${v.type}</span>
+              <span class="vn-name">${v.name}</span>
+              <span style="color:var(--dim)"> = </span>
+              <span class="vn-val">${v.val}</span>
+              <div class="vn-addr" style="margin-top:4px">addr: ${v.addr}</div>
+            </div>
+            <div class="vn-connector" id="vnc${i}"></div>
+          </div>`).join('')}
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="font-size:11px;color:var(--dim);line-height:2">
+            <div><span style="color:var(--purple)">int *ptr</span> = <span style="color:var(--yellow)">&amp;x</span>;</div>
+            <div><span style="color:var(--dim)">&nbsp;&nbsp;// ptr holds address of x</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pm-panel" id="pm-right">
+        <div class="pm-title">// MEMORY ADDRESSES</div>
+        ${pmData.memSlots.map((m,i)=>`
+          <div class="mem-slot ${m.correct===-1?'null-trap':''}" id="ms${i}" onclick="pmConnectSlot(${i})">
+            <div class="ms-connector" id="msc${i}"></div>
+            <div style="flex:1;margin-left:12px">
+              <div class="ms-addr">${m.addr}</div>
+              <div class="ms-val">${m.label}</div>
+            </div>
+            ${m.correct===-1?'<span style="color:var(--red);font-size:16px">☠</span>':''}
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function pmSelectVar(i) {
+  const alreadyConnected = pmConnections.find(c=>c.varIdx===i);
+  if(alreadyConnected) return;
+  pmSelected = i;
+  document.querySelectorAll('.var-node').forEach(n=>n.classList.remove('selected'));
+  document.getElementById(`vn${i}`).classList.add('selected');
+  document.querySelectorAll('.mem-slot').forEach(s=>s.classList.remove('highlighted'));
+  notify('Now click a memory slot to connect →', 'var(--cyan)');
+}
+
+function pmConnectSlot(slotIdx) {
+  if(pmSelected === null) { notify('First select a variable!', 'var(--orange)'); return; }
+  const slot = pmData.memSlots[slotIdx];
+  
+  // NULL TRAP!
+  if(slot.correct === -1) {
+    GS.lives--;
+    updateLives();
+    showSegfault();
+    pmSelected=null;
+    document.querySelectorAll('.var-node').forEach(n=>n.classList.remove('selected'));
+    return;
+  }
+  
+  // Wrong slot?
+  if(slot.correct !== pmSelected) {
+    GS.lives--;
+    updateLives();
+    notify('❌ Wrong address! Check the variable type.', 'var(--red)');
+    document.getElementById(`vn${pmSelected}`).style.animation='shake 0.3s';
+    setTimeout(()=>{if(document.getElementById(`vn${pmSelected}`))document.getElementById(`vn${pmSelected}`).style.animation='';},300);
+    pmSelected=null;
+    document.querySelectorAll('.var-node').forEach(n=>n.classList.remove('selected'));
+    return;
+  }
+  
+  // Correct!
+  pmConnections.push({varIdx:pmSelected, slotIdx});
+  document.getElementById(`vn${pmSelected}`).classList.remove('selected');
+  document.getElementById(`vn${pmSelected}`).classList.add('connected');
+  document.getElementById(`ms${slotIdx}`).classList.add('filled');
+  drawConnection(pmSelected, slotIdx);
+  addXP(30);
+  pmData.solved++;
+  pmSelected=null;
+  document.querySelectorAll('.var-node').forEach(n=>n.classList.remove('selected'));
+  document.getElementById('progressFill').style.width = (pmData.solved/pmData.variables.length*100)+'%';
+  
+  if(pmData.solved === pmData.variables.length) {
+    setTimeout(()=>showComplete('🧩','POINTER MAZE CLEARED','You\'ve mastered pointer syntax and address binding!',150),600);
+  }
+}
+
+function drawConnection(varIdx, slotIdx) {
+  const svg = document.getElementById('connectionSvg');
+  const vn = document.getElementById(`vnc${varIdx}`).getBoundingClientRect();
+  const ms = document.getElementById(`msc${slotIdx}`).getBoundingClientRect();
+  const x1=vn.left+vn.width/2, y1=vn.top+vn.height/2;
+  const x2=ms.left+ms.width/2, y2=ms.top+ms.height/2;
+  const cx=(x1+x2)/2; const cy1=y1; const cy2=y2;
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',`M${x1},${y1} C${cx},${cy1} ${cx},${cy2} ${x2},${y2}`);
+  path.setAttribute('class','conn-line established');
+  path.setAttribute('marker-end','url(#arrowhead)');
+  svg.appendChild(path);
+}
+
+function clearSVGLines() {
+  const svg = document.getElementById('connectionSvg');
+  while(svg.children.length>1) svg.removeChild(svg.lastChild);
+}
+
+function showSegfault() {
+  const sf = document.getElementById('segfault');
+  sf.classList.add('show');
+}
+function hideSegfault() {
+  document.getElementById('segfault').classList.remove('show');
+}
+
+/* ══════════════════════════════════════
+   LEVEL 2: MEMORY LEAK ESCAPE
+══════════════════════════════════════ */
+const leakBlocks = [
+  {code:'malloc(sizeof(int))', type:'leak', xp:40},
+  {code:'malloc(100)\nfree(ptr)', type:'safe', xp:0},
+  {code:'int x = 5;', type:'ok', xp:0},
+  {code:'malloc(sizeof(char)*32)', type:'leak', xp:40},
+  {code:'ptr = malloc(64)\nfree(ptr)', type:'safe', xp:0},
+  {code:'char buf[256];', type:'ok', xp:0},
+  {code:'malloc(1024)\n// no free!', type:'leak', xp:50},
+  {code:'calloc(n, size)\nfree(arr)', type:'safe', xp:0},
+  {code:'float f = 3.14;', type:'ok', xp:0},
+  {code:'realloc(ptr, n*2)\n// no free!', type:'leak', xp:60},
+];
+
+let ramPct=0, leakScore=0, leakInterval=null, activeBlocks=[];
+
+function renderMemoryLeak(container) {
+  ramPct=0; leakScore=0; activeBlocks=[];
+  if(leakInterval) clearInterval(leakInterval);
+  
+  container.innerHTML=`
+    <div style="padding:16px 24px 0">
+      <div class="instr-box">
+        ⚠️ <b>Mission:</b> Code blocks are falling. Click blocks containing
+        <span style="color:var(--red)">malloc without free()</span> to PATCH the leak.
+        Safe blocks (with free) and stack vars are fine — don't click those!
+        <br>RAM fills up when leaks escape. Don't let it hit 100%!
+      </div>
+    </div>
+    <div class="leak-escape" style="padding:16px 24px">
+      <div class="ram-bar-wrap">
+        <div class="ram-label">RAM</div>
+        <div class="ram-track"><div class="ram-fill" id="ramFill"></div></div>
+        <div class="ram-pct" id="ramPct">0%</div>
+        <button class="btn-cyber primary" onclick="startLeakGame()" id="leakStartBtn">▶ START</button>
+      </div>
+      <div class="arena" id="leakArena">
+        <div class="arena-grid"></div>
+        <div class="score-panel">
+          <div class="score-num" id="leakScore">0</div>
+          <div class="score-label">PATCHED</div>
+        </div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:var(--dim);">
+          <div style="font-size:48px">⚡</div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:18px;letter-spacing:3px">READY</div>
+          <div style="font-size:12px;margin-top:8px">Click START to begin</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function startLeakGame() {
+  document.getElementById('leakStartBtn').style.display='none';
+  document.querySelector('#leakArena div:last-child').style.display='none';
+  ramPct=0; leakScore=0;
+  spawnLeakBlock();
+  leakInterval = setInterval(()=>{
+    ramPct = Math.min(100, ramPct+0.4);
+    document.getElementById('ramFill').style.width=ramPct+'%';
+    const pctEl=document.getElementById('ramPct');
+    if(pctEl){pctEl.textContent=Math.floor(ramPct)+'%'; pctEl.style.color=ramPct>70?'var(--red)':ramPct>40?'var(--yellow)':'var(--green)';}
+    if(ramPct>=100) endLeakGame(false);
+  }, 100);
+  setInterval(spawnLeakBlock, 2200);
+}
+
+function spawnLeakBlock() {
+  const arena = document.getElementById('leakArena');
+  if(!arena) return;
+  const b = leakBlocks[Math.floor(Math.random()*leakBlocks.length)];
+  const el = document.createElement('div');
+  const dur = 5+Math.random()*4;
+  el.className = `code-block-fall ${b.type==='leak'?'malloc-only':b.type==='safe'?'malloc-free':'safe'}`;
+  el.style.cssText = `left:${10+Math.random()*65}%;animation-duration:${dur}s`;
+  
+  const tagText = b.type==='leak'?'⚠ LEAK':b.type==='safe'?'✓ OK':'⬝ STACK';
+  const tagCls = b.type==='leak'?'tag-leak':b.type==='safe'?'tag-safe':'tag-ok';
+  el.innerHTML=`<div class="block-tag ${tagCls}">${b.type==='leak'?'MALLOC — NO FREE':tagText}</div><div style="font-size:11px;white-space:pre">${b.code}</div>`;
+  
+  if(b.type==='leak') {
+    el.onclick = ()=>{
+      if(el.classList.contains('patched')) return;
+      el.classList.add('patched');
+      leakScore+=b.xp;
+      document.getElementById('leakScore').textContent=leakScore;
+      ramPct=Math.max(0,ramPct-8);
+      addXP(b.xp);
+      notify('✓ Memory leak patched! -8% RAM', 'var(--green)');
+      setTimeout(()=>el.remove(),500);
+    };
+  } else if(b.type==='safe'||b.type==='ok') {
+    el.onclick = ()=>{
+      ramPct=Math.min(100,ramPct+5);
+      GS.lives--; updateLives();
+      notify('❌ That\'s not a leak! Check for free()', 'var(--red)');
+      el.style.borderColor='var(--red)';
+      if(GS.lives<=0) endLeakGame(false);
+    };
+  }
+  
+  arena.appendChild(el);
+  el.addEventListener('animationend',()=>{
+    if(b.type==='leak' && !el.classList.contains('patched')) {
+      ramPct=Math.min(100,ramPct+12);
+      notify('💀 Leak escaped! +12% RAM', 'var(--red)');
+    }
+    el.remove();
+  });
+  
+  // Win at 500 pts
+  if(leakScore>=300) { endLeakGame(true); }
+}
+
+function endLeakGame(win) {
+  if(leakInterval) { clearInterval(leakInterval); leakInterval=null; }
+  if(win) showComplete('🧨','MEMORY LEAK CONTAINED!','No more leaks. The heap is clean.', 200);
+  else { notify('💀 RAM OVERFLOWED — SYSTEM CRASH!', 'var(--red)'); }
+}
+
+/* ══════════════════════════════════════
+   LEVEL 3: STACK vs HEAP
+══════════════════════════════════════ */
+const shVars = [
+  {code:'int x = 5;', type:'stack', hint:'Local variable → Stack'},
+  {code:'int *p = malloc(4);', type:'heap', hint:'malloc → Heap'},
+  {code:'char name[20];', type:'stack', hint:'Fixed array → Stack'},
+  {code:'int *arr = malloc(n*4);', type:'heap', hint:'Dynamic malloc → Heap'},
+  {code:'double pi = 3.14;', type:'stack', hint:'Local var → Stack'},
+  {code:'char *s = malloc(100);', type:'heap', hint:'malloc → Heap'},
+];
+
+let shStack=[], shHeap=[], shSolved=0;
+
+function renderStackHeap(container) {
+  shStack=[]; shHeap=[]; shSolved=0;
+  container.innerHTML=`
+    <div style="padding:16px 24px 0">
+      <div class="instr-box">
+        📦 <b>Mission:</b> Drag (or click) each code snippet into the correct memory zone —
+        <b style="color:var(--cyan)">STACK</b> (local/automatic) or <b style="color:var(--orange)">HEAP</b> (dynamic/malloc).
+      </div>
+    </div>
+    <div class="stack-heap-game" style="padding:16px 24px">
+      <div class="memory-zone stack-zone">
+        <div class="zone-title">STACK<div style="font-size:11px;color:var(--dim);font-weight:400;margin-top:4px">automatic · fast · limited</div></div>
+        <div class="drop-zone" id="stackZone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="shDrop(event,'stack')">
+          <div style="color:var(--dim);font-size:11px;text-align:center;margin:auto">Drop STACK variables here</div>
+        </div>
+      </div>
+      
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+        <div class="pool-label">UNSORTED</div>
+        <div class="source-pool" id="shPool">
+          ${shVars.map((v,i)=>`
+            <div class="var-chip" draggable="true" id="vc${i}"
+              ondragstart="event.dataTransfer.setData('idx','${i}')"
+              onclick="shClick(${i})">
+              <span class="chip-code">${v.code}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+      
+      <div class="memory-zone heap-zone">
+        <div class="zone-title">HEAP<div style="font-size:11px;color:var(--dim);font-weight:400;margin-top:4px">dynamic · manual · malloc/free</div></div>
+        <div class="drop-zone" id="heapZone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="shDrop(event,'heap')">
+          <div style="color:var(--dim);font-size:11px;text-align:center;margin:auto">Drop HEAP variables here</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+let shClickSelected=null;
+function shClick(i) {
+  const v=shVars[i]; const el=document.getElementById(`vc${i}`);
+  if(!el||el.classList.contains('placed')) return;
+  const zone = v.type==='stack'?'stackZone':'heapZone';
+  shDropVar(i, v.type);
+}
+
+function shDrop(event, zone) {
+  event.preventDefault();
+  event.target.closest('.drop-zone').classList.remove('drag-over');
+  const i=parseInt(event.dataTransfer.getData('idx'));
+  const v=shVars[i];
+  const correct = v.type===zone;
+  shDropVar(i, zone);
+}
+
+function shDropVar(i, zone) {
+  const v=shVars[i];
+  const correct = v.type===zone;
+  const el=document.getElementById(`vc${i}`);
+  if(!el||el.dataset.placed) return;
+  el.dataset.placed='1';
+  
+  const newChip=document.createElement('div');
+  newChip.className='var-chip '+(correct?'correct-place':'wrong-place');
+  newChip.innerHTML=`<span class="chip-code">${v.code}</span><span class="chip-type">${correct?'✓':v.hint}</span>`;
+  
+  document.getElementById(zone==='stack'?'stackZone':'heapZone').appendChild(newChip);
+  el.style.opacity='0.3'; el.style.pointerEvents='none';
+  
+  if(correct) { addXP(25); shSolved++; }
+  else { GS.lives--; updateLives(); notify('❌ Wrong zone! '+v.hint, 'var(--red)'); }
+  
+  document.getElementById('progressFill').style.width=(shSolved/shVars.length*100)+'%';
+  if(shSolved===shVars.length) setTimeout(()=>showComplete('📦','MEMORY MASTER','You know the Stack from the Heap!',175),400);
+}
+
+/* ══════════════════════════════════════
+   LEVEL 5 (15): CODE TERMINAL
+══════════════════════════════════════ */
+const challenges = [
+  {
+    id:1,
+    title:'Write a pointer to int',
+    desc:'Declare an int variable <code>x = 42</code>, create a pointer <code>ptr</code> to it, and print the value via the pointer.',
+    starter:`#include <stdio.h>
+
+int main() {
+    // TODO: declare int x = 42
+    // TODO: declare int *ptr pointing to x
+    // TODO: printf the value via *ptr
+    return 0;
+}`,
+    solution:'*ptr',
+    tests:[
+      {input:'run',expected:'42', label:'Output: 42'},
+    ]
+  },
+  {
+    id:2,
+    title:'malloc and free',
+    desc:'Allocate memory for 5 integers, assign values 1-5, print them, then free.',
+    starter:`#include <stdio.h>
+#include <stdlib.h>
+
+int main() {
+    int *arr = malloc(5 * sizeof(int));
+    // TODO: assign arr[0]=1 through arr[4]=5
+    // TODO: print each element
+    free(arr);
+    return 0;
+}`,
+    solution:'arr[0]',
+    tests:[
+      {input:'run',expected:'1 2 3 4 5', label:'Output: 1 2 3 4 5'},
+    ]
+  }
+];
+
+let termHistory=[], currentChallenge=0, editorLines=challenges[0].starter.split('\n').length;
+
+function renderCodeTerminal(container) {
+  const ch=challenges[currentChallenge];
+  container.innerHTML=`
+    <div class="code-terminal">
+      <!-- LEFT: EDITOR -->
+      <div class="editor-pane">
+        <div class="pane-header">
+          <div>
+            <div class="pane-title">// EDITOR · main.c</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="clear-btn" onclick="resetEditor()">RESET</button>
+            <button class="run-btn" onclick="runCode()">▶ RUN gcc</button>
+          </div>
+        </div>
+        <div class="challenge-panel">
+          <div class="challenge-title">MISSION ${currentChallenge+1}: ${ch.title}</div>
+          <div style="font-size:12px;color:var(--text2)">${ch.desc}</div>
+          <div class="test-cases" id="testCases">
+            ${ch.tests.map((t,i)=>`<div class="test-case" id="tc${i}">
+              <span class="tc-label">Test ${i+1}</span>
+              <span class="tc-val">${t.label}</span>
+              <span class="tc-fail" id="tcr${i}">○ pending</span>
+            </div>`).join('')}
+          </div>
+        </div>
+        <div class="code-area">
+          <div class="line-numbers" id="lineNums">${ch.starter.split('\n').map((_,i)=>i+1).join('\n')}</div>
+          <textarea class="editor-textarea" id="codeEditor" spellcheck="false" oninput="updateLineNums()">${ch.starter}</textarea>
+        </div>
+      </div>
+      <!-- RIGHT: TERMINAL -->
+      <div class="terminal-pane">
+        <div class="pane-header">
+          <div>
+            <div class="pane-title">// TERMINAL · output</div>
+          </div>
+          <button class="clear-btn" onclick="clearTerm()">CLEAR</button>
+        </div>
+        <div class="terminal-out" id="termOut">
+          <div class="t-line-info">C-Mastery Terminal v1.0</div>
+          <div class="t-line-info">GCC 11.4.0 · Ubuntu 22.04</div>
+          <div class="t-line-info">──────────────────────────</div>
+          <div class="t-line-info">Write your solution and click RUN</div>
+          <div>&nbsp;</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateLineNums() {
+  const ta=document.getElementById('codeEditor');
+  const ln=document.getElementById('lineNums');
+  if(!ta||!ln) return;
+  const count=ta.value.split('\n').length;
+  ln.textContent=Array.from({length:count},(_,i)=>i+1).join('\n');
+}
+
+function resetEditor() {
+  const ta=document.getElementById('codeEditor');
+  if(ta) { ta.value=challenges[currentChallenge].starter; updateLineNums(); }
+}
+
+function addTermLine(text, cls) {
+  const out=document.getElementById('termOut');
+  if(!out) return;
+  const div=document.createElement('div');
+  div.className=cls||'';
+  div.innerHTML=text;
+  out.appendChild(div);
+  out.scrollTop=out.scrollHeight;
+}
+
+function clearTerm() {
+  const out=document.getElementById('termOut');
+  if(out) out.innerHTML='<div class="t-line-info">Terminal cleared.</div>';
+}
+
+function runCode() {
+  const code=document.getElementById('codeEditor')?.value||'';
+  const ch=challenges[currentChallenge];
+  addTermLine(`<span class="t-line-cmd">$ gcc -Wall -o main main.c && ./main</span>`);
+  
+  // Simulate compilation + execution
+  setTimeout(()=>{
+    // Check for common errors
+    if(!code.includes('#include')) {
+      addTermLine('<span class="t-line-err">error: missing #include directive</span>');
+      addTermLine('<span class="t-line-err">compilation failed.</span>'); return;
+    }
+    if(!code.includes('main')) {
+      addTermLine('<span class="t-line-err">error: undefined reference to `main\'</span>');
+      addTermLine('<span class="t-line-err">compilation failed.</span>'); return;
+    }
+    if(code.includes('TODO')) {
+      addTermLine('<span class="t-line-err">warning: incomplete implementation (TODO found)</span>');
+    }
+    
+    addTermLine('<span class="t-line-info">gcc: compiling main.c...</span>');
+    setTimeout(()=>{
+      addTermLine('<span class="t-line-info">linking... ok</span>');
+      setTimeout(()=>{
+        // Simulate output based on what's in code
+        let passed=false;
+        if(ch.id===1 && code.includes(ch.solution)) {
+          addTermLine('<span class="t-line-out">42</span>');
+          passed=true;
+        } else if(ch.id===2 && code.includes('arr[0]')) {
+          addTermLine('<span class="t-line-out">1 2 3 4 5</span>');
+          passed=true;
+        } else {
+          addTermLine('<span class="t-line-out">(no output)</span>');
+        }
+        addTermLine('<span class="t-line-info">──── Process exited with code 0 ────</span>');
+        
+        // Update test cases
+        const tcEl=document.getElementById('tcr0');
+        if(tcEl) {
+          tcEl.textContent=passed?'✓ PASS':'✗ FAIL';
+          tcEl.className=passed?'tc-pass':'tc-fail';
+        }
+        
+        if(passed) {
+          addXP(80);
+          notify('✅ All tests pass! +80 XP', 'var(--green)');
+          if(currentChallenge===0) {
+            setTimeout(()=>showComplete('💻','CODE EXECUTED!','Your C code compiles and runs!',250),1000);
+          }
+        }
+      }, 300);
+    }, 400);
+  }, 200);
+}
+
+/* ══════════════════════════════════════
+   WINDOW RESIZE — REDRAW CONNECTIONS
+══════════════════════════════════════ */
+window.addEventListener('resize', ()=>{
+  clearSVGLines();
+  if(GS.currentLevel===1) pmConnections.forEach(c=>drawConnection(c.varIdx,c.slotIdx));
+});
+</script>
+</body>
+</html>
